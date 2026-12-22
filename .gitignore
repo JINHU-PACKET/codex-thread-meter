@@ -1,0 +1,8 @@
+dist/
+*.user
+*.log
+*.jsonl
+*.pdb
+*.exe
+*.zip
+.vs/
