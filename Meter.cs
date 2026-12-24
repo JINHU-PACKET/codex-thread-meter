@@ -20,8 +20,8 @@ partial class Meter : Form
     [DllImport("user32.dll")]
     static extern IntPtr SendMessage(IntPtr h, int m, int w, int l);
     static bool zh = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
-    static string app = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), home = Environment.GetEnvironmentVariable("CODEX_HOME") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
-    static string exe = Environment.GetEnvironmentVariable("THREAD_METER_CCUSAGE") ?? Path.Combine(app, @"npm\node_modules\ccusage\node_modules\@ccusage\ccusage-win32-x64\bin\ccusage.exe");
+    static string home = Environment.GetEnvironmentVariable("CODEX_HOME") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
+    static string exe;
     string id = Guid.Empty.ToString(), status = (zh ? "正在读取本地统计…" : "Reading local totals…");
     public class Detail
     {
@@ -221,6 +221,7 @@ partial class Meter : Form
     {
         var info = new ProcessStartInfo(exe, "codex " + command + " --offline --no-cost --json")
         {
+            WorkingDirectory = Path.GetDirectoryName(exe),
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
@@ -514,6 +515,42 @@ partial class Meter : Form
         }
     }
 
+    static EventWaitHandle showRequest;
+    bool standalone;
+    NotifyIcon tray;
+    void Recall()
+    {
+        if (dialog && picker != null) { picker.Activate(); return; }
+        mini = false;
+        Fit();
+        rightGap = S(22);
+        topGap = S(82);
+        standalone = true;
+        host = checkedWindow = IntPtr.Zero;
+        isHost = false;
+        activeTitle = "";
+        manual = false;
+        MatchTitle();
+        nextRead = raiseAt = DateTime.MinValue;
+        var screen = Screen.FromPoint(Cursor.Position).WorkingArea;
+        Location = new Point(Math.Max(screen.Left,screen.Right-Width-rightGap),
+            Math.Max(screen.Top, Math.Min(screen.Top+topGap, screen.Bottom-Height)));
+        Show();
+        SetWindowPos(Handle, new IntPtr(-1), Left, Top, 0, 0, 0x0051);
+        Invalidate();
+        Follow();
+        UpdateData();
+    }
+
+    void SetupTray()
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add(zh ? "显示悬浮窗" : "Show meter", null, delegate { Recall(); });
+        menu.Items.Add(zh ? "退出" : "Exit", null, delegate { Close(); });
+        tray = new NotifyIcon { Icon = SystemIcons.Information, Text = "Codex Thread Meter", ContextMenuStrip = menu, Visible = true };
+        tray.DoubleClick += delegate { Recall(); };
+        FormClosed += delegate { tray.Visible = false; tray.Dispose(); menu.Dispose(); };
+    }
     static bool ChatWindow(IntPtr ptr)
     {
         if (ptr == IntPtr.Zero)
@@ -620,8 +657,10 @@ partial class Meter : Form
             raiseAt = DateTime.MinValue;
         }
 
+        if (standalone && !isHost) return;
         if (isHost && front != host)
         {
+            standalone = false;
             host = front;
             activeTitle = "";
             manual = false;
@@ -733,7 +772,7 @@ partial class Meter : Form
             tracker.Interval = 130;
             tracker.Tick += delegate
             {
-                Follow();
+                if (showRequest.WaitOne(0)) { Recall(); shownAck.Set(); } else Follow();
             };
             tracker.Start();
             timer.Interval = 5000;
@@ -743,9 +782,8 @@ partial class Meter : Form
                     UpdateData();
             };
             timer.Start();
-            Follow();
-            if (Visible)
-                UpdateData();
+            SetupTray();
+            Recall();
         };
     }
 
@@ -774,7 +812,7 @@ partial class Meter : Form
             return;
         using (var brush = new SolidBrush(Color.FromArgb(34, 42, 56)))
             g.FillRectangle(brush, 0, S(46), Width, S(70));
-        T(g, sel == null ? hint : (manual ? (zh ? "手动  " : "Manual  ") : (zh ? "跟随  " : "Auto  ")) + id.Substring(30) + "   " + sel.title, 16, 50, 234, 12, muted);
+        T(g, sel == null ? (standalone ? (zh ? "切回 ChatGPT 或选择会话" : "Focus ChatGPT or pick a chat") : hint) : (manual ? (zh ? "手动  " : "Manual  ") : (zh ? "跟随  " : "Auto  ")) + id.Substring(30) + "   " + sel.title, 16, 50, 234, 12, muted);
         T(g, (zh ? "切换 ▾" : "Chats ▾"), 253, 49, 68, 13, green, true, true);
         T(g, total, 15, 72, 305, 23, green, true);
         T(g, (zh ? "会话明细" : "This thread"), 16, 125, 112, 12, muted);
@@ -997,7 +1035,7 @@ partial class Meter : Form
         {
             ReleaseCapture();
             SendMessage(Handle, 161, 2, 0);
-            Remember();
+            if (!standalone) Remember();
         }
         finally
         {
@@ -1020,19 +1058,12 @@ partial class Meter : Form
             return;
         }
 
-        if (!Path.IsPathRooted(exe) || !File.Exists(exe))
+        try { Launch(); }
+        catch (Exception ex)
         {
-            MessageBox.Show(zh ? "请先安装 ccusage。详见 README。" : "Install ccusage first. See README for setup.", "Codex Thread Meter");
-            return;
-        }
-
-        LoadPlan();
-        bool first;
-        using (var mutex = new Mutex(true, "Local\\CodexThreadMeter", out first))
-        {
-            if (first)
-                Application.Run(new Meter());
+            MessageBox.Show((zh ? "启动失败，请检查本机缓存目录和安全软件。" : "Startup failed. Check your local cache and security software.")
+                + Environment.NewLine + ex.Message, "Codex Thread Meter", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Environment.ExitCode = 1;
         }
     }
 }
-

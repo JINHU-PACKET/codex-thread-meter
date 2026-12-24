@@ -10,15 +10,11 @@
 
 ## 三步使用
 
-1. 准备 Windows x64、.NET Framework 4.8 和 [Node.js](https://nodejs.org/)，在 PowerShell 安装并验证 [ccusage](https://github.com/ccusage/ccusage)。
+1. [下载 ThreadMeter.exe](https://github.com/JINHU-PACKET/codex-thread-meter/releases/latest/download/ThreadMeter.exe)，双击运行。需要 Windows x64 和 .NET Framework 4.8。无需安装 Node.js、npm 或 ccusage。程序未签名，可[核对 SHA-256](https://github.com/JINHU-PACKET/codex-thread-meter/releases/latest/download/SHA256SUMS.txt)。
+2. 切回 ChatGPT 桌面端的 Codex 对话。找不到悬浮窗时，再次双击 EXE 或双击托盘图标即可唤回。
+3. 点击进度条下的套餐名称，选择自动、Plus $20、Pro $100 或 Pro $200。选择只影响本地估算。
 
-   ```powershell
-   npm.cmd install -g ccusage@20.1.4
-   ccusage.cmd codex session --offline --no-cost
-   ```
-
-2. 下载发行版 ZIP，解压后运行 **ThreadMeter.exe**。程序未签名，可先比对 SHA-256 或在源码目录执行 `.\build.ps1` 自行编译。
-3. 回到 ChatGPT 桌面端的 Codex 对话。点击进度条下的套餐名称，选择自动、Plus $20、Pro $100 或 Pro $200。选择只影响本地估算。
+程序内置 [ccusage 20.1.4](https://github.com/ccusage/ccusage) 和 [MIT 许可](CCUSAGE-LICENSE.txt)。启动时会在 `%LOCALAPPDATA%\CodexThreadMeter\bin\20.1.4` 校验并按需解压内置程序，无需联网下载。卸载时从托盘退出，删除主程序即可，也可删除 CodexThreadMeter 缓存目录。
 
 ## 怎么看
 
@@ -35,9 +31,8 @@
 
 ## 隐私和排错
 
-程序通过 Windows 辅助功能读取当前窗口的文档标题，离线调用 ccusage，无需 API Key。只保存套餐偏好。反馈问题时请隐藏聊天标题和 ID，勿上传原始日志。
+程序通过 Windows 辅助功能读取当前窗口的文档标题，离线调用 ccusage，无需 API Key。本地保存套餐偏好和内置组件。反馈问题时请隐藏聊天标题和 ID，勿上传原始日志。
 
-可用 `--zh` 或 `--en` 指定语言。自定义 npm 目录可将 `THREAD_METER_CCUSAGE` 指向可信的原生 ccusage.exe。支持单一 CODEX_HOME 目录。独立项目，与 OpenAI 无隶属关系。
+可用 `--zh` 或 `--en` 指定语言。从源码构建请安装 Node.js，在项目根目录运行 `.\build.ps1`。支持单一 CODEX_HOME 目录。独立项目，与 OpenAI 无隶属关系。
 
 [MIT 许可证](LICENSE)
-

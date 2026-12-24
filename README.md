@@ -19,17 +19,13 @@ Each model call may reuse earlier context. In the example above, 382,000 of 418,
 
 ## Quick start
 
-Use Windows x64 with .NET Framework 4.8, [Node.js](https://nodejs.org/) and a desktop Codex session. Ordinary web chats without local Codex logs are outside the scope of this tool.
+**[Download ThreadMeter.exe for Windows x64](https://github.com/JINHU-PACKET/codex-thread-meter/releases/latest/download/ThreadMeter.exe)** · [SHA-256](https://github.com/JINHU-PACKET/codex-thread-meter/releases/latest/download/SHA256SUMS.txt)
 
-1. Install the tested CLI in PowerShell.
+1. Save the single EXE and double-click it. No Node.js, npm, separate ccusage installation or admin rights required. Use Windows x64 with .NET Framework 4.8. The EXE is unsigned. Verify its SHA-256 or build from source.
+2. Switch to a Codex chat in ChatGPT Desktop. Local usage refreshes every five seconds. Ordinary web chats without local Codex logs cannot be tracked.
+3. Click the plan label beneath the weekly bar to choose **Auto**, **Plus $20**, **Pro $100** or **Pro $200**. This only changes the estimate.
 
-   ```powershell
-   npm.cmd install -g ccusage@20.1.4
-   ccusage.cmd codex session --offline --no-cost
-   ```
-
-2. Download the Windows ZIP from [Releases](https://github.com/JINHU-PACKET/codex-thread-meter/releases/latest), extract it and run **ThreadMeter.exe**. The binary is unsigned. Verify the SHA-256 or build locally.
-3. Focus a Codex thread in ChatGPT Desktop. Usage refreshes every five seconds. Click the plan label beneath the weekly bar to choose **Auto**, **Plus $20**, **Pro $100** or **Pro $200**. This only changes the calculation.
+The app includes [ccusage 20.1.4](https://github.com/ccusage/ccusage) for Windows x64 under its [MIT license](CCUSAGE-LICENSE.txt). On launch, the app checks the SHA-256 of the native helper in `%LOCALAPPDATA%\CodexThreadMeter\bin\20.1.4` and extracts it from the EXE if needed. No runtime download. To uninstall, exit via the tray, delete the EXE and remove the CodexThreadMeter cache folder if desired.
 
 ## How to read the estimate
 
@@ -41,17 +37,15 @@ These are allocations of a subscription fee. They cannot establish actual charge
 
 ## Troubleshooting
 
-- **No overlay?** Focus ChatGPT Desktop. The meter stays hidden in the background when the desktop app closes. Run only one copy.
+- **No overlay?** Run the EXE again or double-click the tray icon to restore the existing window. It stays visible until you focus ChatGPT, then follows the app.
 - **No match?** Click **Chats** and search by title or ID. A manual selection lasts until you switch chats or leave the app.
-- **Custom npm prefix?** Set `THREAD_METER_CCUSAGE` to the absolute path of the trusted native `ccusage.exe` before launching. Use a single `CODEX_HOME` folder.
 - **Language** follows Windows. Launch with `--en` or `--zh` to override it.
-- **Privacy** Windows UI Automation reads the active ChatGPT document title. Local session logs may contain chat text. Never attach raw logs to issues. Only the plan preference is saved in `%LOCALAPPDATA%\CodexThreadMeter\plan.txt`.
+- **Privacy** Windows UI Automation reads the active ChatGPT document title. Local session logs may contain chat text. Never attach raw logs to issues. The plan preference is saved in `%LOCALAPPDATA%\CodexThreadMeter\plan.txt`.
 
 ## Build from source
 
-Run `.\build.ps1` from PowerShell on Windows x64. The script uses the .NET Framework compiler, runs synthetic thread matching, rollover and plan checks, then renders both demo screenshots. Output is `dist\ThreadMeter.exe`.
+Run `.\build.ps1` from PowerShell on Windows x64. The build requires Node.js and npm to fetch the pinned native package unless a verified ccusage.exe is already in dist. The script checks its hash, uses the .NET Framework compiler, runs synthetic thread matching, rollover and plan checks, then renders both demo screenshots. Output is `dist\ThreadMeter.exe`.
 
 If you find a mismatch, open an issue with the Windows and ccusage versions, expected result and anonymized steps. A star helps other Windows users find the project.
 
 [MIT](LICENSE)
-
